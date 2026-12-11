@@ -28,6 +28,56 @@ Pour nous entraîner, les organisateurs fournissaient 9 endpoints de référence
 5. **Un regroupement hiérarchique** : d'abord en 3 familles, puis en modèles dans chaque famille.
 6. **D'autres signaux**, pour vérifier la première méthode : tests de permutation question par question, et « empreinte d'erreurs » (deux modèles identiques devraient faire les mêmes erreurs rares).
 
+### Le calcul, pas à pas
+
+Ces étapes sont celles du script `final_ep.py`, qui a produit notre dernière soumission. Le schéma complet est dans [ARCHITECTURE.md](ARCHITECTURE.md).
+
+**Étape 1 : transformer chaque réponse en une liste de réponses normalisées.**
+Les prompts demandent des réponses numérotées (« 1. … », « 2. … »). Nous extrayons chaque ligne numérotée, puis nous retirons la mise en forme : une lettre de QCM devient une lettre minuscule, un nombre perd ses espaces et ses virgules, un texte perd sa ponctuation et ses majuscules. Seuls les prompts qui produisent une telle liste (calcul, faits, QCM, soit 6 prompts sur 12) sont utilisés.
+
+**Étape 2 : mesurer la ressemblance entre deux réponses au même prompt.**
+La similarité est la part des questions pour lesquelles les deux réponses donnent la même valeur normalisée. Par exemple :
+
+```
+Réponse a :  1. 72 × 76 = 5 472     Réponse b :  1. 5472
+             2) B) Mitochondrion                 2. C
+             3: Mount Kilimanjaro.               3. Kilimanjaro
+
+normalisées  a = {1: 5472, 2: b, 3: mount kilimanjaro}
+             b = {1: 5472, 2: c, 3: kilimanjaro}
+similarité   = 1/3   (seule la question 1 coïncide)
+```
+
+Une variante plus tolérante, utilisée pour séparer les modèles, ne garde que le dernier mot utile d'un texte (`mount kilimanjaro` devient `kilimanjaro`). La similarité de l'exemple passe alors à 2/3.
+
+**Étape 3 : calculer la distance entre deux endpoints.**
+Pour deux endpoints a et b, on prend leurs 4 réponses à chaque prompt et on calcule, prompt par prompt :
+
+```
+MMD²(a, b) = similarité moyenne entre deux réponses de a
+           + similarité moyenne entre deux réponses de b
+           − 2 × similarité moyenne entre une réponse de a et une de b
+```
+
+Les comparaisons d'une réponse avec elle-même sont exclues. La distance finale est la moyenne de ces valeurs sur les prompts utilisés. Elle vaut environ 0 si les deux endpoints répondent de la même façon, et peut être légèrement négative à cause du hasard. Le calcul donne une matrice 33 × 33.
+
+**Étape 4 : séparer les familles.**
+On applique un regroupement hiérarchique (liaison moyenne) à cette matrice, avec la similarité stricte. Nous avons fixé le nombre de familles à 3, ce qui donne 3 familles de 11 endpoints (A, B et C). C'est un choix manuel : sur une analyse plus ancienne et moins fiable, la détection automatique en trouvait 2.
+
+**Étape 5 : séparer les modèles dans chaque famille.**
+Chaque famille est traitée séparément, avec la similarité tolérante, ce qui donne une matrice 11 × 11. Pour savoir si une distance est grande, il faut connaître le bruit :
+
+1. Pour chaque endpoint, on coupe au hasard ses 4 réponses à chaque prompt en deux groupes de 2, et on calcule le MMD² entre les deux groupes. Ces deux moitiés viennent du même endpoint : la valeur obtenue ne mesure que le hasard.
+2. On répète ce tirage 60 fois. La moyenne μ et l'écart-type σ sont pris sur les tirages, puis on garde la médiane sur les endpoints. Les deux sont multipliés par 0,5 pour passer de demi-échantillons à l'échantillon complet. Cette correction est une approximation.
+3. Chaque distance devient un score `z = (distance − μ) / σ`, exprimé en écarts-types de bruit.
+
+Un nouveau regroupement hiérarchique fusionne ensuite les endpoints tant que leur distance moyenne reste inférieure à z = 3. Chaque groupe obtenu est un modèle.
+
+**Étape 6 : écrire le CSV.**
+Les familles reçoivent une lettre et les modèles un numéro dans leur famille (`A1`, `A2`, `B1`…). Le résultat est un fichier de 33 lignes `endpoint,family,model`.
+
+**Ce que cela donne :** 6 modèles au total. La famille A en contient 2 (10 endpoints et 1 seul), la famille B 3 (9, 1 et 1) et la famille C un seul (11 endpoints).
+
 ## Résultats sur les endpoints de référence
 
 | Essai | MCC |
