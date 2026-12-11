@@ -1,0 +1,6 @@
+# Kit officiel (task_template.py, submission.py)
+requests>=2.28
+
+# Analyse (méthode 1/src)
+numpy>=1.24
+scipy>=1.10

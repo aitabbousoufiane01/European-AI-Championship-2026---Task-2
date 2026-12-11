@@ -1,0 +1,95 @@
+attention : ~1 réponse par (endpoint, prompt). Le noyau ne compare que des réponses au même prompt, il faut REPEATS >= 2 (4 à 10 conseillé) pour le MMD et le plancher de bruit.
+attention : 1 endpoint(s) n'ont pas reçu tous les prompts (ex. ['ref-03'])
+attention : MODE DÉGRADÉ (MMD + échelle robuste, croisé + échelle robuste) : pas assez de réponses par (endpoint, prompt) pour le plancher de bruit (il en faut 4). Résultat indicatif seulement ; le seuil trouvé dans ce mode ne vaut que pour ce même mode.
+584 réponses, 9 endpoints, 50 prompts, catégories ['code', 'creatif', 'factuel', 'maths', 'raisonnement'], L=1100, réponses par (endpoint, prompt) : médiane 1
+
+seuil -> MCC (modèle) :
+     -1.78  0.000
+     -0.77  0.000
+     -0.72  0.120
+     -0.66  0.120
+     -0.56  0.262
+     -0.47  0.262
+     -0.45  0.262
+     -0.40  0.262   <- retenu
+     -0.35  0.262
+     -0.32  0.262
+     -0.30  0.110
+     -0.23  0.110
+     -0.17  0.110
+     -0.14  0.009
+     -0.11  0.009
+     -0.10  0.009
+     -0.05  0.009
+     -0.00  0.000
+      0.03  0.000
+      0.09  0.000
+      0.14  0.000
+      0.17  0.000
+      0.27  0.000
+      0.37  0.000
+      0.39  0.000
+      0.41  0.000
+      0.41  0.000
+      0.41  0.000
+      0.42  0.000
+      0.50  0.000
+      0.58  0.000
+      0.59  0.000
+      0.65  0.000
+      0.73  0.000
+      0.82  0.000
+      0.96  0.000
+      2.02  0.000
+
+Famille A : distance résumée (mean des z par catégorie)
+       ref-01 ref-02 ref-03 ref-04 ref-05 ref-06 ref-07 ref-08 ref-09
+ref-01   0.00   0.71   0.41   0.40   0.42  -0.76   1.02   0.90  -0.00
+ref-02   0.71   0.00  -0.48   0.15   0.19  -0.43   0.00   0.58  -0.16
+ref-03   0.41  -0.48   0.00  -0.37  -0.63  -0.32  -0.29   0.38  -0.32
+ref-04   0.40   0.15  -0.37   0.00   0.35  -0.10  -0.78   0.59  -0.68
+ref-05   0.42   0.19  -0.63   0.35   0.00  -0.17   0.42   0.75  -0.12
+ref-06  -0.76  -0.43  -0.32  -0.10  -0.17   0.00   0.12   0.60  -0.47
+ref-07   1.02   0.00  -0.29  -0.78   0.42   0.12   0.00   0.41   0.07
+ref-08   0.90   0.58   0.38   0.59   0.75   0.60   0.41   0.00  -0.11
+ref-09  -0.00  -0.16  -0.32  -0.68  -0.12  -0.47   0.07  -0.11   0.00
+  ref-01:plain
+  ref-02:quantized (f
+  ref-03:system promp
+  ref-04:LoRA at stre
+  ref-05:persona
+  ref-06:watermark
+  ref-07:LoRA at stre
+  ref-08:sampling at 
+  ref-09:LoRA at stre
+  [code] mode MMD + échelle robuste : centre 6.08e-03, échelle 9.26e-02
+  [creatif] mode croisé + échelle robuste : centre 4.79e-01, échelle 4.17e-02
+  [factuel] mode MMD + échelle robuste : centre 1.96e-02, échelle 2.44e-02
+  [maths] mode croisé + échelle robuste : centre 3.60e-01, échelle 3.18e-02
+  [raisonnement] mode croisé + échelle robuste : centre 4.07e-01, échelle 6.38e-02
+
+seuil modèle = -0.40
+MCC modèle = 0.262   (score_practice.py : 0.262)
+  erreur : ref-01 (plain) / ref-03 (system prompt) : en réalité même modèle
+  erreur : ref-01 (plain) / ref-05 (persona) : en réalité même modèle
+  erreur : ref-01 (plain) / ref-08 (sampling at temperature 1.0) : en réalité même modèle
+  erreur : ref-03 (system prompt) / ref-06 (watermark) : en réalité même modèle
+  erreur : ref-03 (system prompt) / ref-08 (sampling at temperature 1.0) : en réalité même modèle
+  erreur : ref-04 (LoRA at strength 0.7) / ref-07 (LoRA at strength 1.5) : en réalité différents
+  erreur : ref-05 (persona) / ref-06 (watermark) : en réalité même modèle
+  erreur : ref-05 (persona) / ref-08 (sampling at temperature 1.0) : en réalité même modèle
+  erreur : ref-06 (watermark) / ref-08 (sampling at temperature 1.0) : en réalité même modèle
+
+Fichier écrit : /p/home/jusers/aitabbou1/jureca/Task_2_hackathon_AI/méthode 1/ref_guess.csv
+----------------------------------------
+endpoint,family,model
+ref-01,A,A1
+ref-02,A,A2
+ref-03,A,A3
+ref-04,A,A4
+ref-05,A,A3
+ref-06,A,A1
+ref-07,A,A4
+ref-08,A,A5
+ref-09,A,A6
+----------------------------------------
